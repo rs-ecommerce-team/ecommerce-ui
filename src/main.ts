@@ -3,6 +3,7 @@ import '@/style.css';
 import { el } from '@/helpers/el';
 import { createMainLayout } from './app/layouts/main-layout';
 import { createRouter } from './routing/router';
+import './styles/main.css';
 
 const body = document.body;
 
