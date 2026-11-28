@@ -1,26 +1,31 @@
-import {
-  getCategories,
-  getProducts,
-  getProductsByCategory,
-  searchProducts,
-} from '@/api/products-service';
+import { getProducts, getProductsByCategory, searchProducts } from '@/api/products-api';
 import { el } from '@/helpers/el';
-import type { Category, Product } from '@/types/product.types';
+import type { Product } from '@/types/product.types';
 import { ProductCard } from './product';
 
 export function HomePage(): HTMLElement {
   let skip = 0;
-  const limit = 20;
+  const limit = 24;
   let activeCategory: string | null = null;
   let searchQuery = '';
 
-  const categoriesContainer = el('div', { className: 'category-pills' });
-  const sectionTitle = el('h2', { className: 'section-title' }, 'Рекомендуем для вас');
-  const gridContainer = el('div', { className: 'products-grid' });
+  const sectionTitle = el(
+    'h2',
+    { className: 'text-xl sm:text-2xl font-bold text-gray-900 mb-5' },
+    'Хиты продаж',
+  );
+
+  const gridContainer = el('div', {
+    className:
+      'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 gap-y-6 sm:gap-x-4 sm:gap-y-8',
+  });
+
   const loadMoreBtn = el(
     'button',
     {
-      className: 'load-more-btn hidden',
+      type: 'button',
+      className:
+        'hidden mx-auto mt-8 px-6 py-2.5 rounded-xl bg-[#f3e8ff] hover:bg-[#e9d5ff] text-[#a73afd] font-semibold text-sm transition-colors cursor-pointer',
       onclick: () => loadProducts(true),
     },
     'Показать ещё',
@@ -32,19 +37,35 @@ export function HomePage(): HTMLElement {
     }
 
     if (products.length === 0 && !append) {
-      gridContainer.append(el('p', { className: 'empty-state' }, 'Товары не найдены'));
+      gridContainer.append(
+        el(
+          'p',
+          { className: 'col-span-full text-center py-12 text-gray-500 text-base' },
+          'Товары не найдены',
+        ),
+      );
       return;
     }
 
     const cards = products.map((product) =>
-      ProductCard(product, {
-        onAddToCart: (id) => {
-          window.dispatchEvent(new CustomEvent('app:cart-add', { detail: id }));
+      ProductCard(
+        product,
+        { cartQuantity: 0, isFavorite: false },
+        {
+          onAddToCart: (id) => {
+            window.dispatchEvent(new CustomEvent('app:cart-add', { detail: id }));
+          },
+          onUpdateQuantity: (id, quantity) => {
+            window.dispatchEvent(new CustomEvent('app:cart-update', { detail: { id, quantity } }));
+          },
+          onToggleFavorite: (id) => {
+            window.dispatchEvent(new CustomEvent('app:favorite-toggle', { detail: id }));
+          },
+          onCardClick: (id) => {
+            window.dispatchEvent(new CustomEvent('app:navigate', { detail: `/product/${id}` }));
+          },
         },
-        onCardClick: (id) => {
-          window.dispatchEvent(new CustomEvent('app:navigate', { detail: `/product/${id}` }));
-        },
-      }),
+      ),
     );
 
     gridContainer.append(...cards);
@@ -53,7 +74,7 @@ export function HomePage(): HTMLElement {
   async function loadProducts(append = false): Promise<void> {
     if (!append) {
       skip = 0;
-      gridContainer.classList.add('loading');
+      gridContainer.classList.add('opacity-50', 'pointer-events-none');
     }
 
     try {
@@ -76,52 +97,17 @@ export function HomePage(): HTMLElement {
 
       renderProducts(response.products, append);
     } catch (error) {
-      console.log(error);
-      gridContainer.replaceChildren(el('p', { className: 'error' }, 'Ошибка загрузки товаров'));
+      console.error(error);
+      gridContainer.replaceChildren(
+        el(
+          'p',
+          { className: 'col-span-full text-center py-12 text-red-500' },
+          'Ошибка загрузки товаров',
+        ),
+      );
     } finally {
-      gridContainer.classList.remove('loading');
+      gridContainer.classList.remove('opacity-50', 'pointer-events-none');
     }
-  }
-
-  async function loadCategories(): Promise<void> {
-    const categories = await getCategories();
-
-    const allPill = el(
-      'button',
-      {
-        className: 'pill active',
-        onclick: (e: Event) => {
-          activeCategory = null;
-          searchQuery = '';
-          setActivePill(e.currentTarget as HTMLElement);
-          loadProducts(false);
-        },
-      },
-      'Все товары',
-    );
-
-    const categoryPills = categories.slice(0, 12).map((cat: Category) =>
-      el(
-        'button',
-        {
-          className: 'pill',
-          onclick: (e: Event) => {
-            activeCategory = cat.slug;
-            searchQuery = '';
-            setActivePill(e.currentTarget as HTMLElement);
-            loadProducts(false);
-          },
-        },
-        cat.name,
-      ),
-    );
-
-    categoriesContainer.replaceChildren(allPill, ...categoryPills);
-  }
-
-  function setActivePill(target: HTMLElement): void {
-    categoriesContainer.querySelectorAll('.pill').forEach((btn) => btn.classList.remove('active'));
-    target.classList.add('active');
   }
 
   const handleSearchEvent = (event: Event): void => {
@@ -131,15 +117,21 @@ export function HomePage(): HTMLElement {
     loadProducts(false);
   };
 
-  window.addEventListener('app:search', handleSearchEvent);
+  const handleCategoryEvent = (event: Event): void => {
+    const categorySlug = (event as CustomEvent<string | null>).detail;
+    activeCategory = categorySlug;
+    searchQuery = '';
+    loadProducts(false);
+  };
 
-  loadCategories();
+  window.addEventListener('app:search', handleSearchEvent);
+  window.addEventListener('app:category-select', handleCategoryEvent);
+
   loadProducts(false);
 
   return el(
-    'div',
-    { className: 'home-page' },
-    categoriesContainer,
+    'main',
+    { className: 'max-w-[1440px] mx-auto px-3 sm:px-6 py-6 flex flex-col' },
     sectionTitle,
     gridContainer,
     loadMoreBtn,

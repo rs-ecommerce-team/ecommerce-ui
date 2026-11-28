@@ -1,4 +1,4 @@
-const BASE_URL = 'https://dummyjson.com';
+const BASE_URL = 'http://localhost:3000';
 import type { Category, ProductsResponse } from '@/types/product.types';
 
 export async function getProducts(limit = 20, skip = 0): Promise<ProductsResponse> {
