@@ -12,7 +12,7 @@ export function HomePage(): HTMLElement {
   const sectionTitle = el(
     'h2',
     { className: 'text-xl sm:text-2xl font-bold text-gray-900 mb-5' },
-    'Bestsellers',
+    'All products',
   );
 
   const gridContainer = el('div', {
@@ -90,7 +90,7 @@ export function HomePage(): HTMLElement {
         loadMoreBtn.classList.add('hidden');
       } else {
         response = await getProducts(limit, skip);
-        sectionTitle.textContent = 'Bestsellers';
+        sectionTitle.textContent = 'All products';
         skip += limit;
         loadMoreBtn.classList.toggle('hidden', skip >= response.total);
       }
