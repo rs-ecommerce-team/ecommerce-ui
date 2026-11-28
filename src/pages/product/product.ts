@@ -197,7 +197,7 @@ export function ProductPage(params?: Record<string, string>): HTMLElement {
       container.replaceChildren(breadcrumbs, mainBlock, reviewsSection);
     } catch {
       container.replaceChildren(
-        el('p', { className: 'text-center py-12 text-red-500' }, 'Ошибка загрузки товара'),
+        el('p', { className: 'text-center py-12 text-red-500' }, 'Error loading product'),
       );
     }
   }
