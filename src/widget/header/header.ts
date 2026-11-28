@@ -1,11 +1,12 @@
 import { el } from '@/helpers/el';
+import type { UrlPath } from '@/routing/routes';
 
 export type HeaderUser = {
   username: string;
   firstName?: string;
 } | null;
 
-export function Header(): HTMLElement {
+export function Header(navigate: (path: UrlPath) => void): HTMLElement {
   let isDrawerOpen = false;
   let cartCount = 0;
   let currentUser: HeaderUser = null;
@@ -18,8 +19,10 @@ export function Header(): HTMLElement {
         'text-2xl sm:text-3xl font-extrabold tracking-tight text-white hover:opacity-90 transition-opacity cursor-pointer select-none',
       onclick: () => {
         searchInput.value = '';
-        window.dispatchEvent(new CustomEvent('app:navigate', { detail: '/' }));
-        window.dispatchEvent(new CustomEvent('app:category-select', { detail: null }));
+        navigate('/');
+        setTimeout(() => {
+          window.dispatchEvent(new CustomEvent('app:category-select', { detail: null }));
+        }, 0);
       },
     },
     'RsShop',
@@ -66,8 +69,10 @@ export function Header(): HTMLElement {
       onsubmit: (e: Event) => {
         e.preventDefault();
         const query = searchInput.value.trim();
-        window.dispatchEvent(new CustomEvent('app:navigate', { detail: '/' }));
-        window.dispatchEvent(new CustomEvent('app:search', { detail: query }));
+        navigate('/');
+        setTimeout(() => {
+          window.dispatchEvent(new CustomEvent('app:search', { detail: query }));
+        }, 0);
       },
     },
     searchInput,
@@ -88,7 +93,7 @@ export function Header(): HTMLElement {
             window.dispatchEvent(new CustomEvent('app:auth-open', { detail: 'login' })),
         },
         el('span', { className: 'text-xl leading-none mb-0.5' }, '👤'),
-        el('span', { className: 'text-xs font-medium' }, 'Lg in'),
+        el('span', { className: 'text-xs font-medium' }, 'Log in'),
       );
       userSlot.replaceChildren(loginBtn);
       return;
@@ -104,8 +109,7 @@ export function Header(): HTMLElement {
           type: 'button',
           className:
             'flex flex-col items-center justify-center px-2.5 py-1 rounded-xl text-white hover:bg-white/10 transition-colors cursor-pointer',
-          onclick: () =>
-            window.dispatchEvent(new CustomEvent('app:navigate', { detail: '/profile' })),
+          onclick: () => navigate('/profile'),
         },
         el('span', { className: 'text-xl leading-none mb-0.5' }, '💜'),
         el('span', { className: 'text-xs font-semibold max-w-[80px] truncate' }, displayName),
@@ -114,12 +118,12 @@ export function Header(): HTMLElement {
         'button',
         {
           type: 'button',
-          title: 'Выйти',
+          title: 'Log out',
           className:
             'px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs cursor-pointer',
           onclick: () => window.dispatchEvent(new CustomEvent('app:logout')),
         },
-        'Выйти',
+        'Log out',
       ),
     );
     userSlot.replaceChildren(profileControls);
@@ -142,7 +146,7 @@ export function Header(): HTMLElement {
       type: 'button',
       className:
         'relative flex flex-col items-center justify-center px-2.5 py-1 rounded-xl text-white/90 hover:text-white hover:bg-white/10 transition-colors cursor-pointer',
-      onclick: () => window.dispatchEvent(new CustomEvent('app:navigate', { detail: '/cart' })),
+      onclick: () => navigate('/cart'),
     },
     cartBadge,
     el('span', { className: 'text-xl leading-none mb-0.5' }, '🛒'),
