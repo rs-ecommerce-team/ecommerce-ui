@@ -74,18 +74,24 @@ export function createRouter(container: HTMLElement): {
       return;
     }
 
-    page.replaceChildren(currentPage.route.component());
-  }
-
-  function start(): void {
-    window.addEventListener('popstate', renderRouter);
-
-    renderRouter();
+    page.replaceChildren(currentPage.route.component(currentPage.params));
   }
 
   function navigate(path: UrlPath): void {
     if (window.location.pathname === path) return;
     history.pushState({}, '', path);
+    renderRouter();
+    window.scrollTo(0, 0);
+  }
+
+  function start(): void {
+    window.addEventListener('popstate', renderRouter);
+
+    window.addEventListener('app:navigate', (event: Event) => {
+      const path = (event as CustomEvent<UrlPath>).detail;
+      navigate(path);
+    });
+
     renderRouter();
   }
 

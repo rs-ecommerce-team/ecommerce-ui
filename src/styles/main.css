@@ -1,0 +1,11 @@
+:root {
+  --wb-purple: #cb11ab;
+  --wb-dark: #242424;
+  --wb-bg: #f6f6f9;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: var(--wb-bg);
+}
