@@ -2,8 +2,9 @@
 
 import { CartPage, CatalogPage, HomePage, ProductPage, ProfilePage } from '@/pages';
 
-export type PageComponent = () => HTMLElement;
-export type UrlPath = '/' | '/catalog' | '/cart' | '/profile' | '/product/:id';
+export type PageComponent = (params?: Record<string, string>) => HTMLElement;
+export type UrlPath =
+  '/' | '/catalog' | '/cart' | '/profile' | '/product/:id' | `/product/${string}`;
 export type Routes = {
   path: UrlPath;
   component: PageComponent;

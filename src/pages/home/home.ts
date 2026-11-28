@@ -12,7 +12,7 @@ export function HomePage(): HTMLElement {
   const sectionTitle = el(
     'h2',
     { className: 'text-xl sm:text-2xl font-bold text-gray-900 mb-5' },
-    'Хиты продаж',
+    'Bestsellers',
   );
 
   const gridContainer = el('div', {
@@ -28,7 +28,7 @@ export function HomePage(): HTMLElement {
         'hidden mx-auto mt-8 px-6 py-2.5 rounded-xl bg-[#f3e8ff] hover:bg-[#e9d5ff] text-[#a73afd] font-semibold text-sm transition-colors cursor-pointer',
       onclick: () => loadProducts(true),
     },
-    'Показать ещё',
+    'Show more',
   );
 
   function renderProducts(products: Product[], append = false): void {
@@ -41,7 +41,7 @@ export function HomePage(): HTMLElement {
         el(
           'p',
           { className: 'col-span-full text-center py-12 text-gray-500 text-base' },
-          'Товары не найдены',
+          'No products found',
         ),
       );
       return;
@@ -82,15 +82,15 @@ export function HomePage(): HTMLElement {
 
       if (searchQuery) {
         response = await searchProducts(searchQuery);
-        sectionTitle.textContent = `Результаты по запросу «${searchQuery}»`;
+        sectionTitle.textContent = `Search results for «${searchQuery}»`;
         loadMoreBtn.classList.add('hidden');
       } else if (activeCategory) {
         response = await getProductsByCategory(activeCategory);
-        sectionTitle.textContent = `Категория: ${activeCategory}`;
+        sectionTitle.textContent = `Catgory: ${activeCategory}`;
         loadMoreBtn.classList.add('hidden');
       } else {
         response = await getProducts(limit, skip);
-        sectionTitle.textContent = 'Хиты продаж';
+        sectionTitle.textContent = 'Bestsellers';
         skip += limit;
         loadMoreBtn.classList.toggle('hidden', skip >= response.total);
       }
@@ -102,7 +102,7 @@ export function HomePage(): HTMLElement {
         el(
           'p',
           { className: 'col-span-full text-center py-12 text-red-500' },
-          'Ошибка загрузки товаров',
+          'Unable to load products. Try again.',
         ),
       );
     } finally {
