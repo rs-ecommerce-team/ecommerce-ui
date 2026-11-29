@@ -5,6 +5,7 @@ import {
   removeCartItem,
   updateCartItemQuantity,
 } from '@/api/cart-api';
+import { getProductById } from '@/api/products-api';
 import type { Product } from '@/types/product.types';
 import type { AppState, CartItem, User } from '@/types/store.types';
 
@@ -89,11 +90,19 @@ class AppStore {
     if (!this.state.user) return;
 
     try {
-      const serverCart = await getCart();
-      const items = Array.isArray(serverCart)
-        ? serverCart
-        : ((serverCart as { items?: CartItem[] }).items ?? []);
-      this.setState({ cart: items });
+      const serverCart = (await getCart()) as unknown as {
+        items?: { productId: number; quantity: number }[];
+      };
+      const rawItems = serverCart?.items ?? [];
+
+      const normalizedItems: CartItem[] = await Promise.all(
+        rawItems.map(async (item) => {
+          const product = await getProductById(String(item.productId));
+          return { product, quantity: item.quantity };
+        }),
+      );
+
+      this.setState({ cart: normalizedItems });
     } catch (error) {
       console.error('Failed to sync cart:', error);
     }
