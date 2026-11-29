@@ -1,3 +1,11 @@
+import {
+  addCartItem,
+  clearUserCart,
+  getCart,
+  removeCartItem,
+  updateCartItemQuantity,
+} from '@/api/cart-api';
+import { getProductById } from '@/api/products-api';
 import type { Product } from '@/types/product.types';
 import type { AppState, CartItem, User } from '@/types/store.types';
 
@@ -38,7 +46,6 @@ function loadInitialState(): AppState {
 class AppStore {
   private state: AppState = loadInitialState();
   private listeners: Set<Listener> = new Set();
-
   private pendingAction: (() => void) | null = null;
 
   requireAuth(onAuthenticated?: () => void): boolean {
@@ -79,6 +86,28 @@ class AppStore {
     this.listeners.forEach((listener) => listener(this.state));
   }
 
+  async syncCartWithServer(): Promise<void> {
+    if (!this.state.user) return;
+
+    try {
+      const serverCart = (await getCart()) as unknown as {
+        items?: { productId: number; quantity: number }[];
+      };
+      const rawItems = serverCart?.items ?? [];
+
+      const normalizedItems: CartItem[] = await Promise.all(
+        rawItems.map(async (item) => {
+          const product = await getProductById(String(item.productId));
+          return { product, quantity: item.quantity };
+        }),
+      );
+
+      this.setState({ cart: normalizedItems });
+    } catch (error) {
+      console.error('Failed to sync cart:', error);
+    }
+  }
+
   addToCart(product: Product): void {
     const existing = this.state.cart.find((item) => item.product.id === product.id);
     if (existing) {
@@ -89,6 +118,10 @@ class AppStore {
     }
 
     this.setState({ cart: [...this.state.cart, { product, quantity: 1 }] });
+
+    if (this.state.user) {
+      addCartItem(product.id, 1).catch(console.error);
+    }
   }
 
   updateCartQuantity(productId: number, quantity: number): void {
@@ -97,22 +130,34 @@ class AppStore {
       return;
     }
 
+    const target = this.state.cart.find((item) => item.product.id === productId);
+    const clampedQty = target ? Math.min(quantity, target.product.stock) : quantity;
+
     this.setState({
       cart: this.state.cart.map((item) =>
-        item.product.id === productId
-          ? { ...item, quantity: Math.min(quantity, item.product.stock) }
-          : item,
+        item.product.id === productId ? { ...item, quantity: clampedQty } : item,
       ),
     });
+
+    if (this.state.user) {
+      updateCartItemQuantity(productId, clampedQty).catch(console.error);
+    }
   }
 
   removeFromCart(productId: number): void {
     this.setState({
       cart: this.state.cart.filter((item) => item.product.id !== productId),
     });
+
+    if (this.state.user) {
+      removeCartItem(productId).catch(console.error);
+    }
   }
 
-  clearCart(): void {
+  async clearCart(): Promise<void> {
+    if (this.state.user) {
+      await clearUserCart();
+    }
     this.setState({ cart: [] });
   }
 
@@ -140,10 +185,15 @@ class AppStore {
   setUser(user: User | null): void {
     this.setState({ user });
 
-    if (user && this.pendingAction) {
-      const action = this.pendingAction;
-      this.pendingAction = null;
-      action();
+    if (user) {
+      this.syncCartWithServer();
+      if (this.pendingAction) {
+        const action = this.pendingAction;
+        this.pendingAction = null;
+        action();
+      }
+    } else {
+      this.setState({ cart: [] });
     }
   }
 }
