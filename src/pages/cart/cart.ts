@@ -2,9 +2,16 @@ import { el } from '@/helpers/el';
 import { store } from '@/store/store';
 import type { CartItem } from '@/types/store.types';
 
+const VALID_PROMO = 'APPSALE';
+const PROMO_DISCOUNT = 0.1;
+
 export function CartPage(): HTMLElement {
   let ordered = false;
   let isOrdering = false;
+  let promoInputVal = '';
+  let isPromoApplied = false;
+  let promoMessage = '';
+
   const container = el('main', { className: 'max-w-[1200px] mx-auto px-4 py-6' });
 
   function renderCartItem({ product, quantity }: CartItem): HTMLElement {
@@ -153,9 +160,55 @@ export function CartPage(): HTMLElement {
 
     const totalCount = store.getTotalCartCount();
     const rawTotal = cart.reduce((sum, i) => sum + i.product.price * i.quantity, 0);
-    const finalTotal = cart.reduce(
+    const baseDiscountedTotal = cart.reduce(
       (sum, i) => sum + i.product.price * (1 - i.product.discountPercentage / 100) * i.quantity,
       0,
+    );
+
+    const promoSaving = isPromoApplied ? baseDiscountedTotal * PROMO_DISCOUNT : 0;
+    const finalTotal = baseDiscountedTotal - promoSaving;
+
+    const promoInput = el('input', {
+      type: 'text',
+      value: promoInputVal,
+      placeholder: 'Promo code (APPSALE)',
+      disabled: isPromoApplied,
+      className:
+        'flex-1 min-w-0 h-10 px-3 rounded-xl border border-gray-200 text-sm uppercase focus:outline-none focus:border-[#a73afd] disabled:bg-gray-100 disabled:text-gray-500',
+      oninput: (e: Event) => {
+        promoInputVal = (e.target as HTMLInputElement).value;
+      },
+    });
+
+    const promoForm = el(
+      'form',
+      {
+        className: 'flex gap-2 mt-1',
+        onsubmit: (e: Event) => {
+          e.preventDefault();
+          if (isPromoApplied) return;
+
+          if (promoInputVal.trim().toUpperCase() === VALID_PROMO) {
+            isPromoApplied = true;
+            promoInputVal = VALID_PROMO;
+            promoMessage = 'Promo code APPSALE applied (−10%)';
+          } else {
+            promoMessage = 'Invalid promo code';
+          }
+          render();
+        },
+      },
+      promoInput,
+      el(
+        'button',
+        {
+          type: 'submit',
+          disabled: isPromoApplied,
+          className:
+            'px-4 h-10 rounded-xl bg-[#f3e8ff] hover:bg-[#e9d5ff] text-[#a73afd] text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50',
+        },
+        isPromoApplied ? 'Applied' : 'Apply',
+      ),
     );
 
     const summary = el(
@@ -165,12 +218,32 @@ export function CartPage(): HTMLElement {
           'lg:col-span-4 sticky top-24 p-6 rounded-3xl bg-white border border-gray-100 shadow-md flex flex-col gap-3',
       },
       el('h2', { className: 'text-lg font-extrabold text-gray-900' }, 'Summary'),
+      promoForm,
+      promoMessage
+        ? el(
+            'p',
+            {
+              className: `text-xs font-medium ${
+                isPromoApplied ? 'text-emerald-600' : 'text-red-500'
+              }`,
+            },
+            promoMessage,
+          )
+        : null,
       el(
         'div',
-        { className: 'flex justify-between text-sm text-gray-600' },
+        { className: 'flex justify-between text-sm text-gray-600 pt-1' },
         el('span', {}, `Items (${totalCount})`),
         el('span', {}, `${rawTotal.toFixed(2)} $`),
       ),
+      isPromoApplied
+        ? el(
+            'div',
+            { className: 'flex justify-between text-sm text-emerald-600 font-medium' },
+            el('span', {}, 'Promo APPSALE (10%)'),
+            el('span', {}, `−${promoSaving.toFixed(2)} $`),
+          )
+        : null,
       el(
         'div',
         { className: 'flex justify-between items-baseline pt-3 border-t border-gray-100' },
@@ -196,6 +269,9 @@ export function CartPage(): HTMLElement {
               try {
                 await store.clearCart();
                 ordered = true;
+                isPromoApplied = false;
+                promoInputVal = '';
+                promoMessage = '';
               } catch (err) {
                 console.error('Order failed:', err);
               } finally {

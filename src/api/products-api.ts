@@ -1,4 +1,4 @@
-const BASE_URL = 'http://localhost:3000';
+const BASE_URL = import.meta.env.VITE_API_URL;
 import type { Category, Product, ProductsResponse } from '@/types/product.types';
 
 export async function getProducts(limit = 20, skip = 0): Promise<ProductsResponse> {

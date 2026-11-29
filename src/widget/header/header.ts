@@ -112,7 +112,7 @@ export function Header(navigate: (path: UrlPath) => void): HTMLElement {
             'flex flex-col items-center justify-center px-2.5 py-1 rounded-xl text-white hover:bg-white/10 transition-colors cursor-pointer',
           onclick: () => navigate('/profile'),
         },
-        el('span', { className: 'text-xl leading-none mb-0.5' }, '💜'),
+        el('span', { className: 'text-xl leading-none mb-0.5' }, '👤'),
         el('span', { className: 'text-xs font-semibold max-w-[80px] truncate' }, displayName),
       ),
       el(
