@@ -1,6 +1,7 @@
 import type { CartItem } from '@/types/store.types';
 
-const BASE_URL = 'http://localhost:3000/cart';
+const API_URL = import.meta.env.VITE_API_URL;
+const BASE_URL = `${API_URL}/cart`;
 
 async function cartRequest<T>(endpoint = '', options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('rsshop_token');
