@@ -1,9 +1,10 @@
 import type { CartItem } from '@/types/store.types';
 
-const BASE_URL = 'http://localhost:3000';
+const BASE_URL = 'http://localhost:3000/cart';
 
 async function cartRequest<T>(endpoint = '', options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('rsshop_token');
+
   const response = await fetch(`${BASE_URL}${endpoint}`, {
     ...options,
     headers: {
@@ -17,7 +18,8 @@ async function cartRequest<T>(endpoint = '', options: RequestInit = {}): Promise
     throw new Error(`Cart API error: ${response.status}`);
   }
 
-  return response.json() as Promise<T>;
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export function getCart(): Promise<CartItem[]> {
@@ -49,11 +51,3 @@ export function clearUserCart(): Promise<void> {
     method: 'DELETE',
   });
 }
-
-export const cartApi = {
-  getCart,
-  addItem: addCartItem,
-  updateQuantity: updateCartItemQuantity,
-  removeItem: removeCartItem,
-  clearCart: clearUserCart,
-};
