@@ -4,6 +4,7 @@ import type { CartItem } from '@/types/store.types';
 
 export function CartPage(): HTMLElement {
   let ordered = false;
+  let isOrdering = false;
   const container = el('main', { className: 'max-w-[1200px] mx-auto px-4 py-6' });
 
   function renderCartItem({ product, quantity }: CartItem): HTMLElement {
@@ -184,16 +185,27 @@ export function CartPage(): HTMLElement {
         'button',
         {
           type: 'button',
+          disabled: isOrdering,
           className:
-            'w-full mt-2 py-3 rounded-xl bg-[#a73afd] hover:bg-[#9328e8] text-white font-bold cursor-pointer',
+            'w-full mt-2 py-3 rounded-xl bg-[#a73afd] hover:bg-[#9328e8] text-white font-bold cursor-pointer disabled:opacity-50',
           onclick: () => {
-            store.requireAuth(() => {
-              ordered = true;
-              store.clearCart();
+            store.requireAuth(async () => {
+              if (isOrdering) return;
+              isOrdering = true;
+              render();
+              try {
+                await store.clearCart();
+                ordered = true;
+              } catch (err) {
+                console.error('Order failed:', err);
+              } finally {
+                isOrdering = false;
+                render();
+              }
             });
           },
         },
-        'Order',
+        isOrdering ? 'Processing...' : 'Order',
       ),
     );
 
@@ -209,5 +221,7 @@ export function CartPage(): HTMLElement {
   }
 
   store.subscribe(render);
+  store.syncCartWithServer();
+
   return container;
 }

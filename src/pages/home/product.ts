@@ -30,11 +30,9 @@ export function ProductCard(
       type: 'button',
       className:
         'absolute top-2.5 right-2.5 z-10 w-8 h-8 flex items-center justify-center rounded-full bg-white/80 hover:bg-white shadow-sm transition-colors cursor-pointer',
-      title: 'В избранное',
+      title: 'Add to favorites',
       onclick: (e: MouseEvent): void => {
         e.stopPropagation();
-        isFavorite = !isFavorite;
-        favBtn.textContent = isFavorite ? '💜' : '🤍';
         actions.onToggleFavorite(product.id);
       },
     },
@@ -63,7 +61,7 @@ export function ProductCard(
             renderActionControl();
           },
         },
-        product.stock === 0 ? 'Нет в наличии' : 'В корзину',
+        product.stock === 0 ? 'Out of stock' : 'Add to cart',
       );
       actionWrap.replaceChildren(addBtn);
       return;
@@ -198,7 +196,7 @@ export function ProductCard(
       { className: 'flex items-center gap-1 text-xs text-gray-500 mb-1' },
       el('span', { className: 'text-amber-400 text-sm' }, '★'),
       el('span', { className: 'font-semibold text-gray-800' }, product.rating.toFixed(1)),
-      el('span', {}, `• ${reviewsCount} отзывов`),
+      el('span', {}, `• ${reviewsCount} reviews`),
     ),
     actionWrap,
   );
