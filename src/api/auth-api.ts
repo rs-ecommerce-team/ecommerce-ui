@@ -1,7 +1,7 @@
 const BASE_URL = 'http://localhost:3000';
 export type AuthUserResponse = {
   id: number;
-  username: string;
+  name: string;
   email: string;
   firstName?: string;
   token: string;
@@ -12,11 +12,11 @@ export function loginUser(email: string, password: string): Promise<AuthUserResp
 }
 
 export function registerUser(
-  username: string,
+  name: string,
   email: string,
   password: string,
 ): Promise<AuthUserResponse> {
-  return authRequest<AuthUserResponse>('/auth/register', { username, email, password });
+  return authRequest<AuthUserResponse>('/auth/register', { name, email, password });
 }
 
 async function authRequest<T>(endpoint: string, body: Record<string, string>): Promise<T> {

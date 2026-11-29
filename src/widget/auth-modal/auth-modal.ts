@@ -127,12 +127,12 @@ export function AuthModal(): HTMLElement {
     localStorage.setItem(TOKEN_KEY, userData.token);
     localStorage.setItem(
       USER_KEY,
-      JSON.stringify({ username: userData.username, firstName: userData.firstName }),
+      JSON.stringify({ username: userData.name, firstName: userData.firstName }),
     );
 
     window.dispatchEvent(
       new CustomEvent('app:auth-change', {
-        detail: { username: userData.username, firstName: userData.firstName },
+        detail: { username: userData.name, firstName: userData.firstName },
       }),
     );
 
