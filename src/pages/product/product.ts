@@ -1,5 +1,6 @@
 import { getProductById } from '@/api/products-api';
 import { el } from '@/helpers/el';
+import { store } from '@/store/store';
 import type { Review } from '@/types/product.types';
 
 export function ProductPage(params?: Record<string, string>): HTMLElement {
@@ -7,7 +8,7 @@ export function ProductPage(params?: Record<string, string>): HTMLElement {
   const container = el(
     'main',
     { className: 'max-w-[1200px] mx-auto px-4 py-6' },
-    el('p', { className: 'text-center py-12 text-gray-500' }, 'Загрузка...'),
+    el('p', { className: 'text-center py-12 text-gray-500' }, 'Loading...'),
   );
 
   async function init(): Promise<void> {
@@ -15,7 +16,7 @@ export function ProductPage(params?: Record<string, string>): HTMLElement {
       const product = await getProductById(productId);
       const discountedPrice = (product.price * (1 - product.discountPercentage / 100)).toFixed(2);
       const reviews = product.reviews ?? [];
-      let qty = 0;
+      let qty = store.getCartItemQuantity(product.id);
 
       const breadcrumbs = el(
         'nav',
@@ -26,7 +27,7 @@ export function ProductPage(params?: Record<string, string>): HTMLElement {
             className: 'hover:text-[#a73afd] cursor-pointer',
             onclick: () => window.dispatchEvent(new CustomEvent('app:navigate', { detail: '/' })),
           },
-          'Главная',
+          'Home',
         ),
         ' / ',
         el('span', { className: 'capitalize' }, product.category),
@@ -39,13 +40,13 @@ export function ProductPage(params?: Record<string, string>): HTMLElement {
         ['Category', product.category],
         ['Weight', `${product.weight} kg`],
         [
-          'Dimensions ',
+          'Dimensions',
           product.dimensions
             ? `${product.dimensions.width} × ${product.dimensions.height} × ${product.dimensions.depth} cm`
             : '—',
         ],
         ['Warranty', product.warrantyInformation || '—'],
-        ['Availability ', product.availabilityStatus || 'Available'],
+        ['Availability', product.availabilityStatus || 'Available'],
       ];
 
       const specsTable = el(
@@ -64,6 +65,7 @@ export function ProductPage(params?: Record<string, string>): HTMLElement {
           ),
         ),
       );
+
       const cartWrap = el('div', { className: 'mt-4 w-full max-w-[240px]' });
 
       function renderCartBtn(): void {
@@ -72,26 +74,29 @@ export function ProductPage(params?: Record<string, string>): HTMLElement {
             el(
               'button',
               {
+                disabled: product.stock === 0,
                 className:
-                  'w-full py-3 rounded-xl bg-[#a73afd] hover:bg-[#9328e8] text-white font-semibold cursor-pointer',
+                  product.stock === 0
+                    ? 'w-full py-3 rounded-xl bg-gray-200 text-gray-500 font-semibold cursor-not-allowed'
+                    : 'w-full py-3 rounded-xl bg-[#a73afd] hover:bg-[#9328e8] text-white font-semibold cursor-pointer',
                 onclick: () => {
+                  const added = store.tryAddToCart(product);
+                  if (!added) return;
+
                   qty = 1;
                   renderCartBtn();
-                  window.dispatchEvent(new CustomEvent('app:cart-add', { detail: product.id }));
                 },
               },
-              'Add to cart',
+              product.stock === 0 ? 'Out of stock' : 'Add to cart',
             ),
           );
           return;
         }
 
         const updateQty = (next: number): void => {
-          qty = next;
+          store.updateCartQuantity(product.id, next);
+          qty = store.getCartItemQuantity(product.id);
           renderCartBtn();
-          window.dispatchEvent(
-            new CustomEvent('app:cart-update', { detail: { id: product.id, quantity: qty } }),
-          );
         };
 
         cartWrap.replaceChildren(
@@ -127,6 +132,14 @@ export function ProductPage(params?: Record<string, string>): HTMLElement {
 
       renderCartBtn();
 
+      store.subscribe(() => {
+        const actualQty = store.getCartItemQuantity(product.id);
+        if (actualQty !== qty) {
+          qty = actualQty;
+          renderCartBtn();
+        }
+      });
+
       const reviewsSection = el(
         'section',
         { className: 'mt-10 pt-6 border-t border-gray-200' },
@@ -149,7 +162,11 @@ export function ProductPage(params?: Record<string, string>): HTMLElement {
                   el(
                     'div',
                     { className: 'text-xs text-gray-400 mb-2' },
-                    new Date(rev.date).toLocaleDateString('ru-RU'),
+                    new Date(rev.date).toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric',
+                    }),
                   ),
                   el('p', { className: 'text-gray-700' }, rev.comment),
                 ),
