@@ -2,6 +2,7 @@ import { getProducts, getProductsByCategory, searchProducts } from '@/api/produc
 import { el } from '@/helpers/el';
 import type { Product } from '@/types/product.types';
 import { ProductCard } from './product';
+import { store } from '@/store/store';
 
 export function HomePage(): HTMLElement {
   let skip = 0;
@@ -50,17 +51,14 @@ export function HomePage(): HTMLElement {
     const cards = products.map((product) =>
       ProductCard(
         product,
-        { cartQuantity: 0, isFavorite: false },
         {
-          onAddToCart: (id) => {
-            window.dispatchEvent(new CustomEvent('app:cart-add', { detail: id }));
-          },
-          onUpdateQuantity: (id, quantity) => {
-            window.dispatchEvent(new CustomEvent('app:cart-update', { detail: { id, quantity } }));
-          },
-          onToggleFavorite: (id) => {
-            window.dispatchEvent(new CustomEvent('app:favorite-toggle', { detail: id }));
-          },
+          cartQuantity: store.getCartItemQuantity(product.id),
+          isFavorite: store.isFavorite(product.id),
+        },
+        {
+          onAddToCart: (item) => store.tryAddToCart(item),
+          onUpdateQuantity: (id, quantity) => store.updateCartQuantity(id, quantity),
+          onToggleFavorite: (id) => store.toggleFavorite(id),
           onCardClick: (id) => {
             window.dispatchEvent(new CustomEvent('app:navigate', { detail: `/product/${id}` }));
           },

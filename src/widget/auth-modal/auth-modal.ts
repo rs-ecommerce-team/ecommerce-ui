@@ -1,5 +1,6 @@
 import { type AuthUserResponse, loginUser, registerUser } from '@/api/auth-api';
 import { el } from '@/helpers/el';
+import { store } from '@/store/store';
 
 type AuthMode = 'login' | 'register';
 
@@ -130,6 +131,13 @@ export function AuthModal(): HTMLElement {
       JSON.stringify({ username: userData.name, firstName: userData.firstName }),
     );
 
+    store.setUser({
+      id: userData.id,
+      username: userData.name,
+      email: userData.email,
+      token: userData.token,
+    });
+
     window.dispatchEvent(
       new CustomEvent('app:auth-change', {
         detail: { username: userData.name, firstName: userData.firstName },
@@ -242,6 +250,7 @@ export function AuthModal(): HTMLElement {
   window.addEventListener('app:logout', () => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    store.setUser(null);
     window.dispatchEvent(new CustomEvent('app:auth-change', { detail: null }));
   });
 
@@ -250,6 +259,7 @@ export function AuthModal(): HTMLElement {
   if (savedToken && savedUserRaw) {
     try {
       const parsedUser = JSON.parse(savedUserRaw);
+      store.setUser({ ...parsedUser, token: savedToken });
       setTimeout(() => {
         window.dispatchEvent(new CustomEvent('app:auth-change', { detail: parsedUser }));
       }, 0);

@@ -1,8 +1,9 @@
 import { el } from '@/helpers/el';
+import { store } from '@/store/store';
 import type { Product } from '@/types/product.types';
 
 export type ProductCardActions = {
-  onAddToCart: (id: number) => void;
+  onAddToCart: (product: Product) => boolean;
   onUpdateQuantity: (id: number, quantity: number) => void;
   onToggleFavorite: (id: number) => void;
   onCardClick: (id: number) => void;
@@ -55,9 +56,11 @@ export function ProductCard(
               : 'w-full py-2 px-3 rounded-xl bg-[#a73afd] hover:bg-[#9328e8] active:scale-[0.99] text-white text-sm font-semibold transition-all cursor-pointer',
           onclick: (e: MouseEvent): void => {
             e.stopPropagation();
+            const added = actions.onAddToCart(product);
+            if (!added) return;
+
             cartQuantity = 1;
             renderActionControl();
-            actions.onAddToCart(product.id);
           },
         },
         product.stock === 0 ? 'Нет в наличии' : 'В корзину',
@@ -125,6 +128,20 @@ export function ProductCard(
   }
 
   renderActionControl();
+
+  store.subscribe(() => {
+    const actualQty = store.getCartItemQuantity(product.id);
+    const actualFav = store.isFavorite(product.id);
+
+    if (actualQty !== cartQuantity) {
+      cartQuantity = actualQty;
+      renderActionControl();
+    }
+    if (actualFav !== isFavorite) {
+      isFavorite = actualFav;
+      favBtn.textContent = isFavorite ? '💜' : '🤍';
+    }
+  });
 
   return el(
     'article',

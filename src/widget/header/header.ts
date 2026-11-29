@@ -1,5 +1,6 @@
 import { el } from '@/helpers/el';
 import type { UrlPath } from '@/routing/routes';
+import { store } from '@/store/store';
 
 export type HeaderUser = {
   username: string;
@@ -167,6 +168,17 @@ export function Header(navigate: (path: UrlPath) => void): HTMLElement {
   window.addEventListener('app:auth-change', (e: Event) => {
     currentUser = (e as CustomEvent<HeaderUser>).detail;
     renderUserSlot();
+  });
+
+  store.subscribe((state) => {
+    const count = store.getTotalCartCount();
+    cartBadge.textContent = String(count);
+    cartBadge.classList.toggle('hidden', count <= 0);
+
+    if (currentUser?.username !== state.user?.username) {
+      currentUser = state.user;
+      renderUserSlot();
+    }
   });
 
   return el(

@@ -39,6 +39,25 @@ class AppStore {
   private state: AppState = loadInitialState();
   private listeners: Set<Listener> = new Set();
 
+  private pendingAction: (() => void) | null = null;
+
+  requireAuth(onAuthenticated?: () => void): boolean {
+    if (this.state.user) {
+      onAuthenticated?.();
+      return true;
+    }
+
+    this.pendingAction = onAuthenticated ?? null;
+    window.dispatchEvent(new CustomEvent('app:auth-open', { detail: 'login' }));
+    return false;
+  }
+
+  tryAddToCart(product: Product): boolean {
+    return this.requireAuth(() => {
+      this.addToCart(product);
+    });
+  }
+
   getState(): AppState {
     return this.state;
   }
@@ -120,6 +139,12 @@ class AppStore {
 
   setUser(user: User | null): void {
     this.setState({ user });
+
+    if (user && this.pendingAction) {
+      const action = this.pendingAction;
+      this.pendingAction = null;
+      action();
+    }
   }
 }
 
