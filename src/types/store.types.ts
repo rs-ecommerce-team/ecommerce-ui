@@ -17,6 +17,4 @@ export type AppState = {
   cart: CartItem[];
   favorites: number[];
   user: User | null;
-  activeCategory: string | null;
-  searchQuery: string;
 };
