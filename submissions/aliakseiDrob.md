@@ -11,6 +11,7 @@
 
 - **Деплой:** [Открыть приложение](https://ecommerce-ui-sepia.vercel.app/)
 - **Общий репозиторий:** [GitHub](https://github.com/rs-ecommerce-team)
+- **Ссылка на видео:** [YouTube](https://youtu.be/0UL3FtezFfg)
 - **Доска задач:** [Task Board](https://trello.com/b/jv6hgbbp/shop-rsschool)
 
 ## Выполненные задачи
